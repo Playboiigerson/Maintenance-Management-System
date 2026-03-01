@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technician Dashboard - CampusFix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <button class="theme-toggle glass-card" id="themeToggle">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <!-- Notification Container -->
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <div class="dashboard-container">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-lg-2 col-md-3 sidebar glass-card">
+                    <div class="p-3 text-center border-bottom">
+                        <h4 class="mb-1">CampusFix</h4>
+                        <small class="text-muted" id="currentCampus">Main Campus</small>
+                    </div>
+                    
+                    <nav class="nav flex-column mt-3">
+                        <a class="nav-link active" href="#">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link" href="#" onclick="refreshTasks()">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh Tasks
+                        </a>
+                        <div class="mt-auto p-3 border-top">
+                            <small>Logged in as: <span id="userName">Technician</span></small>
+                            <div class="mt-2">
+                                <span class="badge bg-success" id="techStatus">Active</span>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="logout()">
+                                <i class="fas fa-sign-out-alt me-1"></i>Logout
+                            </button>
+                        </div>
+                    </nav>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-lg-10 col-md-9">
+                    <div class="p-4">
+                        <!-- Header -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h2 class="mb-1">Technician Dashboard</h2>
+                                <p class="text-muted mb-0">Welcome, <span id="techName">Technician</span></p>
+                                <small class="text-muted">Assigned Campus: <span id="techCampus">Main Campus</span></small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-modern" onclick="refreshTasks()">
+                                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                                </button>
+                                <button class="btn btn-outline-primary" onclick="showTaskHistory()">
+                                    <i class="fas fa-history me-2"></i>Task History
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Statistics Cards -->
+                        <div class="row mb-4">
+                            <div class="col-xl-3 col-md-6 mb-3">
+                                <div class="stat-card glass-card">
+                                    <div class="text-center">
+                                        <h3 id="totalTasks" class="mb-1">0</h3>
+                                        <p class="text-muted mb-0">Total Assigned</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-md-6 mb-3">
+                                <div class="stat-card glass-card">
+                                    <div class="text-center">
+                                        <h3 id="pendingTasks" class="mb-1 text-warning">0</h3>
+                                        <p class="text-muted mb-0">Pending</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-md-6 mb-3">
+                                <div class="stat-card glass-card">
+                                    <div class="text-center">
+                                        <h3 id="inProgressTasks" class="mb-1 text-info">0</h3>
+                                        <p class="text-muted mb-0">In Progress</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-md-6 mb-3">
+                                <div class="stat-card glass-card">
+                                    <div class="text-center">
+                                        <h3 id="completedTasks" class="mb-1 text-success">0</h3>
+                                        <p class="text-muted mb-0">Completed</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Search and Filters -->
+                        <div class="filter-section glass-card mb-4">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Search Tasks</label>
+                                    <input type="text" class="form-control search-box" id="searchTasks" 
+                                           placeholder="Search by title, location, or requester...">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold">Status</label>
+                                    <select class="form-select search-box" id="statusFilter">
+                                        <option value="">All Status</option>
+                                        <option value="assigned">Assigned</option>
+                                        <option value="in_progress">In Progress</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="completed">Completed</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold">Priority</label>
+                                    <select class="form-select search-box" id="priorityFilter">
+                                        <option value="">All Priority</option>
+                                        <option value="urgent">Urgent</option>
+                                        <option value="high">High</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="low">Low</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-modern w-100" onclick="applyFilters()">
+                                        <i class="fas fa-filter me-2"></i>Filter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tasks Grid -->
+                        <div class="row" id="tasksContainer">
+                            <div class="col-12">
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2">Loading your assigned tasks...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Details Modal -->
+    <div class="modal fade" id="taskDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Task Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="taskDetailsContent">
+                    <!-- Task details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-modern" id="startTaskBtn" style="display: none;">
+                        <i class="fas fa-play me-2"></i>Start Task
+                    </button>
+                    <button type="button" class="btn btn-modern" id="completeTaskBtn" style="display: none;">
+                        <i class="fas fa-check me-2"></i>Mark as Complete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task History Modal -->
+    <div class="modal fade" id="taskHistoryModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Task History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="taskHistoryContent">
+                        <!-- Task history will be loaded here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        let tasks = [];
+        let currentUser = null;
+        let currentTaskId = null;
+
+        function refreshTasks() {
+            loadTechnicianTasks();
+            if (app) {
+                app.showNotification('Tasks refreshed', 'success');
+            }
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchTasks').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const priorityFilter = document.getElementById('priorityFilter').value;
+
+            const filteredTasks = tasks.filter(task => {
+                const matchesSearch = 
+                    task.title.toLowerCase().includes(searchTerm) || 
+                    task.description.toLowerCase().includes(searchTerm) ||
+                    task.location.toLowerCase().includes(searchTerm) ||
+                    task.requester_name.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || task.status === statusFilter;
+                const matchesPriority = !priorityFilter || task.priority === priorityFilter;
+
+                return matchesSearch && matchesStatus && matchesPriority;
+            });
+
+            displayTasks(filteredTasks);
+        }
+
+        function updateTaskStats(tasksData) {
+            const total = tasksData.total_tasks || 0;
+            const pending = tasksData.pending_tasks || 0;
+            const inProgress = tasksData.in_progress_tasks || 0;
+            const completed = tasksData.completed_tasks || 0;
+
+            document.getElementById('totalTasks').textContent = total;
+            document.getElementById('pendingTasks').textContent = pending;
+            document.getElementById('inProgressTasks').textContent = inProgress;
+            document.getElementById('completedTasks').textContent = completed;
+        }
+
+        function displayTasks(tasksToDisplay) {
+            const container = document.getElementById('tasksContainer');
+            
+            if (!tasksToDisplay || tasksToDisplay.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                            <h5>No tasks assigned</h5>
+                            <p class="text-muted">You don't have any tasks assigned at the moment.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            tasksToDisplay.forEach(task => {
+                const statusClass = getStatusClass(task.status);
+                const priorityClass = getPriorityClass(task.priority);
+                const daysClass = task.days_remaining < 7 ? 'text-danger fw-bold' : 
+                                task.days_remaining < 15 ? 'text-warning' : 'text-success';
+                const overdueBadge = task.is_overdue ? '<span class="badge bg-danger ms-2">OVERDUE</span>' : '';
+
+                html += `
+                    <div class="col-xl-4 col-lg-6 mb-4">
+                        <div class="task-item glass-card h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0 flex-grow-1 cursor-pointer" onclick="viewTaskDetails(${task.id})">${task.title}</h6>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="viewTaskDetails(${task.id})"><i class="fas fa-eye me-2"></i>View Details</a></li>
+                                        ${task.status === 'assigned' || task.status === 'pending' ? `
+                                            <li><a class="dropdown-item" href="#" onclick="startTask(${task.id})"><i class="fas fa-play me-2"></i>Start Task</a></li>
+                                        ` : ''}
+                                        ${task.status === 'in_progress' ? `
+                                            <li><a class="dropdown-item" href="#" onclick="completeTask(${task.id})"><i class="fas fa-check me-2"></i>Mark Complete</a></li>
+                                        ` : ''}
+                                    </ul>
+                                </div>
+                            </div>
+                            <p class="small text-muted mb-3">${task.description}</p>
+                            
+                            <div class="mb-3">
+                                <span class="badge ${priorityClass} me-1">${task.priority}</span>
+                                <span class="badge ${statusClass}">${task.status.replace('_', ' ')}</span>
+                                ${overdueBadge}
+                            </div>
+                            
+                            <div class="task-meta small text-muted mb-3">
+                                <div><i class="fas fa-university me-1"></i> ${task.campus}</div>
+                                <div><i class="fas fa-map-marker-alt me-1"></i> ${task.location}</div>
+                                <div><i class="fas fa-user me-1"></i> ${task.requester_name}</div>
+                                <div><i class="fas fa-calendar me-1"></i> ${new Date(task.created_at).toLocaleDateString()}</div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="${daysClass}">
+                                    <i class="fas fa-clock me-1"></i>
+                                    ${task.is_overdue ? 'Overdue' : `${task.days_remaining} days left`}
+                                </small>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewTaskDetails(${task.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    ${task.status === 'assigned' || task.status === 'pending' ? `
+                                        <button class="btn btn-sm btn-outline-success" onclick="startTask(${task.id})">
+                                            <i class="fas fa-play"></i>
+                                        </button>
+                                    ` : ''}
+                                    ${task.status === 'in_progress' ? `
+                                        <button class="btn btn-sm btn-outline-success" onclick="completeTask(${task.id})">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                'pending': 'bg-secondary',
+                'assigned': 'bg-info',
+                'in_progress': 'bg-warning',
+                'in-progress': 'bg-warning',
+                'completed': 'bg-success'
+            };
+            return classes[status] || 'bg-secondary';
+        }
+
+        function getPriorityClass(priority) {
+            const classes = {
+                'low': 'bg-success',
+                'medium': 'bg-info',
+                'high': 'bg-warning',
+                'urgent': 'bg-danger'
+            };
+            return classes[priority] || 'bg-secondary';
+        }
+
+        async function loadTechnicianTasks() {
+            try {
+                const response = await fetch('/api/technician/tasks');
+                const result = await response.json();
+                
+                if (result.success) {
+                    tasks = result.tasks;
+                    updateTaskStats(result);
+                    displayTasks(tasks);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                console.error('Error loading technician tasks:', error);
+                if (app) {
+                    app.showNotification('Error loading tasks: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function viewTaskDetails(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            currentTaskId = taskId;
+            
+            const modalContent = document.getElementById('taskDetailsContent');
+            modalContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Task Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Title:</strong></td>
+                                <td>${task.title}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Description:</strong></td>
+                                <td>${task.description}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Priority:</strong></td>
+                                <td><span class="badge ${getPriorityClass(task.priority)}">${task.priority}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td><span class="badge ${getStatusClass(task.status)}">${task.status.replace('_', ' ')}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Time Remaining:</strong></td>
+                                <td class="${task.days_remaining < 7 ? 'text-danger fw-bold' : ''}">
+                                    ${task.is_overdue ? 'OVERDUE' : task.days_remaining + ' days'}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Location & Contact</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Campus:</strong></td>
+                                <td>${task.campus}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Location:</strong></td>
+                                <td>${task.location}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Requester:</strong></td>
+                                <td>${task.requester_name}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>${task.requester_email}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Timeline</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>${new Date(task.created_at).toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Assigned To:</strong></td>
+                                <td>You</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Show/hide action buttons based on task status
+            const startBtn = document.getElementById('startTaskBtn');
+            const completeBtn = document.getElementById('completeTaskBtn');
+            
+            startBtn.style.display = (task.status === 'assigned' || task.status === 'pending') ? 'block' : 'none';
+            completeBtn.style.display = task.status === 'in_progress' ? 'block' : 'none';
+            
+            startBtn.onclick = () => startTask(taskId);
+            completeBtn.onclick = () => completeTask(taskId);
+
+            const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
+            modal.show();
+        }
+
+        async function startTask(taskId) {
+            if (!confirm('Start working on this task?')) return;
+
+            try {
+                const response = await fetch(`/api/technician/tasks/${taskId}/start`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    if (app) {
+                        app.showNotification('Task marked as in progress!', 'success');
+                    }
+                    // Close modal if open
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+                    if (modal) modal.hide();
+                    
+                    // Refresh tasks
+                    loadTechnicianTasks();
+                } else {
+                    if (app) {
+                        app.showNotification('Failed to start task: ' + result.error, 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Error starting task:', error);
+                if (app) {
+                    app.showNotification('Error starting task. Please try again.', 'error');
+                }
+            }
+        }
+
+        async function completeTask(taskId) {
+            if (!confirm('Mark this task as completed?')) return;
+
+            try {
+                const response = await fetch(`/api/technician/tasks/${taskId}/complete`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    if (app) {
+                        app.showNotification('Task marked as completed! The requester has been notified.', 'success');
+                    }
+                    // Close modal if open
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+                    if (modal) modal.hide();
+                    
+                    // Refresh tasks
+                    loadTechnicianTasks();
+                } else {
+                    if (app) {
+                        app.showNotification('Failed to complete task: ' + result.error, 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Error completing task:', error);
+                if (app) {
+                    app.showNotification('Error completing task. Please try again.', 'error');
+                }
+            }
+        }
+
+        function showTaskHistory() {
+            // Filter completed tasks
+            const completedTasks = tasks.filter(task => task.status === 'completed');
+            
+            const modalContent = document.getElementById('taskHistoryContent');
+            
+            if (completedTasks.length === 0) {
+                modalContent.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                        <h5>No completed tasks yet</h5>
+                        <p class="text-muted">You haven't completed any tasks yet.</p>
+                    </div>
+                `;
+            } else {
+                let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Title</th><th>Campus</th><th>Completed</th><th>Requester</th></tr></thead><tbody>';
+                
+                completedTasks.forEach(task => {
+                    html += `
+                        <tr>
+                            <td>${task.title}</td>
+                            <td>${task.campus}</td>
+                            <td>${new Date(task.created_at).toLocaleDateString()}</td>
+                            <td>${task.requester_name}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table></div>';
+                modalContent.innerHTML = html;
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('taskHistoryModal'));
+            modal.show();
+        }
+
+        // Load tasks when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            currentUser = JSON.parse(sessionStorage.getItem('user'));
+            
+            if (!currentUser) {
+                window.location.href = '/login';
+                return;
+            }
+            
+            // Update user info
+            document.getElementById('techName').textContent = currentUser.full_name;
+            document.getElementById('userName').textContent = currentUser.full_name;
+            document.getElementById('techCampus').textContent = currentUser.campus_name;
+            document.getElementById('currentCampus').textContent = currentUser.campus_name;
+            
+            // Show theme toggle
+            document.getElementById('themeToggle').style.display = 'flex';
+            
+            loadTechnicianTasks();
+            
+            // Set up event listeners for filters
+            document.getElementById('searchTasks').addEventListener('input', applyFilters);
+            document.getElementById('statusFilter').addEventListener('change', applyFilters);
+            document.getElementById('priorityFilter').addEventListener('change', applyFilters);
+
+            // Set up real-time updates
+            setupRealTimeUpdates();
+        });
+
+        function setupRealTimeUpdates() {
+            // Connect to Socket.IO for real-time updates
+            const socket = io();
+            
+            socket.on('new_maintenance_request', function(data) {
+                console.log('New maintenance request received:', data);
+                // Only refresh if the request is for the technician's campus
+                if (data.campus === currentUser.campus_name) {
+                    loadTechnicianTasks();
+                }
+            });
+
+            socket.on('status_updated', function(data) {
+                console.log('Status updated:', data);
+                // Refresh tasks to show updated status
+                loadTechnicianTasks();
+            });
+
+            socket.on('task_completed', function(data) {
+                console.log('Task completed by another technician:', data);
+                // Refresh if this was a task assigned to this technician
+                loadTechnicianTasks();
+            });
+
+            socket.on('receive_notification', function(data) {
+                if (app) {
+                    app.showNotification(data.message, data.type);
+                }
+            });
+        }
+
+        function logout() {
+            window.location.href = '/logout';
+        }
+    </script>
+</body>
+</html>

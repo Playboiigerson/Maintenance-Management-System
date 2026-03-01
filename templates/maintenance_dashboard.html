@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management - CampusFix</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Theme Toggle (Only shows when logged in) -->
+    <button class="theme-toggle glass-card" id="themeToggle" style="display: none;">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <!-- Notification Container -->
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <div class="dashboard-container">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-lg-2 col-md-3 sidebar glass-card">
+                    <div class="p-3 text-center border-bottom">
+                        <h4 class="mb-1">CampusFix</h4>
+                        <small class="text-muted" id="currentCampus">Main Campus</small>
+                    </div>
+                    
+                    <nav class="nav flex-column mt-3">
+                        <a class="nav-link" href="/staff">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a class="nav-link active" href="#">
+                            <i class="fas fa-tasks me-2"></i>Task Management
+                        </a>
+                        <a class="nav-link" href="/calendar">
+                            <i class="fas fa-calendar me-2"></i>Calendar
+                        </a>
+                        <a class="nav-link" href="/analytics">
+                            <i class="fas fa-chart-bar me-2"></i>Analytics
+                        </a>
+                        <div class="mt-auto p-3 border-top">
+                            <small>Logged in as: <span id="userName">Technician</span></small>
+                            <button class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="logout()">
+                                <i class="fas fa-sign-out-alt me-1"></i>Logout
+                            </button>
+                        </div>
+                    </nav>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-lg-10 col-md-9">
+                    <div class="p-4">
+                        <!-- Header -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h2 class="mb-1">Task Management</h2>
+                                <p class="text-muted mb-0">Manage and track maintenance tasks</p>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-primary" onclick="refreshTasks()">
+                                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search and Filters -->
+                        <div class="filter-section glass-card mb-4">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold">Search Tasks</label>
+                                    <input type="text" class="form-control search-box" id="searchTasks" 
+                                           placeholder="Search tasks...">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-semibold">Status</label>
+                                    <select class="form-select search-box" id="taskStatusFilter">
+                                        <option value="">All Status</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="in_progress">In Progress</option>
+                                        <option value="completed">Completed</option>
+                                        <option value="assigned">Assigned</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-semibold">Priority</label>
+                                    <select class="form-select search-box" id="taskPriorityFilter">
+                                        <option value="">All Priority</option>
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                        <option value="urgent">Urgent</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-semibold">Category</label>
+                                    <select class="form-select search-box" id="taskCategoryFilter">
+                                        <option value="">All Categories</option>
+                                        <option value="electrical">Electrical</option>
+                                        <option value="plumbing">Plumbing</option>
+                                        <option value="structural">Structural</option>
+                                        <option value="furniture">Furniture</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-modern w-100" onclick="applyTaskFilters()">
+                                        <i class="fas fa-filter me-2"></i>Apply Filters
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Task Statistics -->
+                        <div class="row mb-4">
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="totalTasksCount" class="text-primary">0</h4>
+                                    <small class="text-muted">Total Reports</small>
+                                </div>
+                            </div>
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="pendingTasksCount" class="text-warning">0</h4>
+                                    <small class="text-muted">Pending</small>
+                                </div>
+                            </div>
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="progressTasksCount" class="text-info">0</h4>
+                                    <small class="text-muted">In Progress</small>
+                                </div>
+                            </div>
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="completedTasksCount" class="text-success">0</h4>
+                                    <small class="text-muted">Completed</small>
+                                </div>
+                            </div>
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="urgentTasksCount" class="text-danger">0</h4>
+                                    <small class="text-muted">Urgent</small>
+                                </div>
+                            </div>
+                            <div class="col-xl-2 col-md-4 col-6 mb-3">
+                                <div class="stat-card glass-card text-center">
+                                    <h4 id="overdueTasksCount" class="text-danger">0</h4>
+                                    <small class="text-muted">Overdue</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tasks Grid -->
+                        <div class="row" id="tasksContainer">
+                            <div class="col-12">
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2">Loading tasks...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Details Modal -->
+    <div class="modal fade" id="taskDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Task Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="taskDetailsContent">
+                    <!-- Task details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-modern" onclick="updateTaskStatus()">Update Status</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Status Modal -->
+    <div class="modal fade" id="updateStatusModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Task Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="updateStatusForm">
+                        <input type="hidden" id="currentTaskId">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Status</label>
+                            <select class="form-select search-box" id="newTaskStatus" required>
+                                <option value="pending">Pending</option>
+                                <option value="assigned">Assigned</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Notes (Optional)</label>
+                            <textarea class="form-control search-box" id="taskNotes" rows="3" placeholder="Add any notes about this task..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-modern" onclick="saveTaskStatusUpdate()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        let tasks = [];
+        let currentUser = null;
+
+        function refreshTasks() {
+            loadTasks();
+            if (app) {
+                app.showNotification('Tasks refreshed', 'success');
+            }
+        }
+
+        function applyTaskFilters() {
+            const searchTerm = document.getElementById('searchTasks').value.toLowerCase();
+            const statusFilter = document.getElementById('taskStatusFilter').value;
+            const priorityFilter = document.getElementById('taskPriorityFilter').value;
+            const categoryFilter = document.getElementById('taskCategoryFilter').value;
+
+            const filteredTasks = tasks.filter(task => {
+                const matchesSearch = task.title.toLowerCase().includes(searchTerm) || 
+                                    task.description.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || task.status === statusFilter;
+                const matchesPriority = !priorityFilter || task.priority === priorityFilter;
+                const matchesCategory = !categoryFilter || (task.category && task.category.toLowerCase() === categoryFilter);
+
+                return matchesSearch && matchesStatus && matchesPriority && matchesCategory;
+            });
+
+            displayTasks(filteredTasks);
+            updateTaskStats(filteredTasks);
+        }
+
+        function updateTaskStats(tasksToDisplay) {
+            const total = tasksToDisplay.length;
+            const pending = tasksToDisplay.filter(task => task.status === 'pending').length;
+            const inProgress = tasksToDisplay.filter(task => task.status === 'in_progress').length;
+            const completed = tasksToDisplay.filter(task => task.status === 'completed').length;
+            const urgent = tasksToDisplay.filter(task => task.priority === 'urgent').length;
+            const overdue = tasksToDisplay.filter(task => task.days_remaining < 0 && task.status !== 'completed').length;
+
+            document.getElementById('totalTasksCount').textContent = total;
+            document.getElementById('pendingTasksCount').textContent = pending;
+            document.getElementById('progressTasksCount').textContent = inProgress;
+            document.getElementById('completedTasksCount').textContent = completed;
+            document.getElementById('urgentTasksCount').textContent = urgent;
+            document.getElementById('overdueTasksCount').textContent = overdue;
+        }
+
+        function displayTasks(tasksToDisplay) {
+            const container = document.getElementById('tasksContainer');
+            
+            if (tasksToDisplay.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                            <h5>No tasks found</h5>
+                            <p class="text-muted">Try adjusting your filters</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            tasksToDisplay.forEach(task => {
+                const statusClass = app.getStatusClass(task.status);
+                const priorityClass = app.getPriorityClass(task.priority);
+                const daysClass = task.days_remaining < 7 ? 'text-danger' : 
+                                task.days_remaining < 15 ? 'text-warning' : 'text-success';
+
+                html += `
+                    <div class="col-xl-4 col-lg-6 mb-4">
+                        <div class="task-item glass-card h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0 flex-grow-1 cursor-pointer" onclick="viewTaskDetails(${task.id})">${task.title}</h6>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="viewTaskDetails(${task.id})"><i class="fas fa-eye me-2"></i>View Details</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateTaskStatus(${task.id})"><i class="fas fa-edit me-2"></i>Update Status</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <p class="small text-muted mb-3">${task.description}</p>
+                            
+                            <div class="mb-3">
+                                <span class="badge ${priorityClass} me-1">${task.priority}</span>
+                                <span class="badge ${statusClass}">${task.status.replace('_', ' ')}</span>
+                            </div>
+                            
+                            <div class="task-meta small text-muted mb-3">
+                                <div><i class="fas fa-map-marker-alt me-1"></i> ${task.building}</div>
+                                <div><i class="fas fa-user me-1"></i> ${task.requester_name || 'Unknown'}</div>
+                                <div><i class="fas fa-calendar me-1"></i> ${new Date(task.created_at).toLocaleDateString()}</div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="${daysClass}">
+                                    <i class="fas fa-clock me-1"></i>${task.days_remaining} days left
+                                </small>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewTaskDetails(${task.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success" onclick="updateTaskStatus(${task.id})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/maintenance/todos');
+                tasks = await response.json();
+                
+                // Extract categories from descriptions for filtering
+                tasks.forEach(task => {
+                    const desc = task.description.toLowerCase();
+                    if (desc.includes('electr') || desc.includes('light')) {
+                        task.category = 'electrical';
+                    } else if (desc.includes('plumb') || desc.includes('water') || desc.includes('leak')) {
+                        task.category = 'plumbing';
+                    } else if (desc.includes('struct') || desc.includes('wall') || desc.includes('window')) {
+                        task.category = 'structural';
+                    } else if (desc.includes('furniture') || desc.includes('chair') || desc.includes('table')) {
+                        task.category = 'furniture';
+                    } else {
+                        task.category = 'other';
+                    }
+                });
+                
+                applyTaskFilters();
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                if (app) {
+                    app.showNotification('Error loading tasks', 'error');
+                }
+            }
+        }
+
+        function viewTaskDetails(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const modalContent = document.getElementById('taskDetailsContent');
+            modalContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Task Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Title:</strong></td>
+                                <td>${task.title}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Description:</strong></td>
+                                <td>${task.description}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Priority:</strong></td>
+                                <td><span class="badge ${app.getPriorityClass(task.priority)}">${task.priority}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td><span class="badge ${app.getStatusClass(task.status)}">${task.status.replace('_', ' ')}</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Location & Contact</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Campus:</strong></td>
+                                <td>${task.campus_name}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Location:</strong></td>
+                                <td>${task.building}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Requester:</strong></td>
+                                <td>${task.requester_name || 'Unknown'}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Timeline</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>${new Date(task.created_at).toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Days Remaining:</strong></td>
+                                <td class="${task.days_remaining < 7 ? 'text-danger fw-bold' : ''}">
+                                    ${task.days_remaining} days
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
+            modal.show();
+        }
+
+        function updateTaskStatus(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            document.getElementById('currentTaskId').value = taskId;
+            document.getElementById('newTaskStatus').value = task.status;
+            document.getElementById('taskNotes').value = '';
+
+            const modal = new bootstrap.Modal(document.getElementById('updateStatusModal'));
+            modal.show();
+        }
+
+        async function saveTaskStatusUpdate() {
+            const taskId = document.getElementById('currentTaskId').value;
+            const newStatus = document.getElementById('newTaskStatus').value;
+            const notes = document.getElementById('taskNotes').value;
+
+            try {
+                const response = await fetch(`/api/reports/${taskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        status: newStatus,
+                        notes: notes
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    if (app) {
+                        app.showNotification('Task status updated successfully!', 'success');
+                    }
+                    bootstrap.Modal.getInstance(document.getElementById('updateStatusModal')).hide();
+                    loadTasks(); // Refresh the tasks list
+                } else {
+                    if (app) {
+                        app.showNotification('Failed to update task: ' + result.error, 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating task:', error);
+                if (app) {
+                    app.showNotification('Error updating task. Please try again.', 'error');
+                }
+            }
+        }
+
+        // Load tasks when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            currentUser = JSON.parse(sessionStorage.getItem('user'));
+            
+            if (!currentUser || currentUser.user_type !== 'staff') {
+                window.location.href = '/login';
+                return;
+            }
+            
+            // Update user info
+            document.getElementById('userName').textContent = currentUser.full_name;
+            document.getElementById('currentCampus').textContent = currentUser.campus_name;
+            
+            // Show theme toggle only after login
+            document.getElementById('themeToggle').style.display = 'flex';
+            
+            loadTasks();
+            
+            // Set up event listeners for filters
+            document.getElementById('searchTasks').addEventListener('input', applyTaskFilters);
+            document.getElementById('taskStatusFilter').addEventListener('change', applyTaskFilters);
+            document.getElementById('taskPriorityFilter').addEventListener('change', applyTaskFilters);
+            document.getElementById('taskCategoryFilter').addEventListener('change', applyTaskFilters);
+
+            // Set up real-time updates
+            setupRealTimeUpdates();
+        });
+
+        function setupRealTimeUpdates() {
+            // Connect to Socket.IO for real-time updates
+            const socket = io();
+            
+            socket.on('new_maintenance_request', function(data) {
+                console.log('New maintenance request received:', data);
+                loadTasks(); // Refresh tasks to show the new request
+            });
+
+            socket.on('status_updated', function(data) {
+                console.log('Status updated:', data);
+                loadTasks(); // Refresh tasks to show updated status
+            });
+        }
+    </script>
+</body>
+</html>
